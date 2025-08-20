@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Studio Booking</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;500;600;700&display=swap');
+        body { 
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            background-color: #95cdee;
+        }
+        
+        .slot-card {
+            backdrop-filter: blur(20px);
+            transition: all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        
+        .slot-available:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .slot-booked {
+            opacity: 0.4;
+        }
+        
+        .grid-layout {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+        
+        .modal-backdrop {
+            backdrop-filter: blur(20px);
+        }
+        
+        .success-animation {
+            animation: successScale 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        
+        .logo{
+            width: 120px;
+            height: 60px;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        @keyframes successScale {
+            0% { transform: scale(0.95); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="text-center mb-12">
+            <!-- Logo Placeholder -->
+            <div class="logo">
+    <img src="bb logo schrift.png" alt="BehindBars Logo">
+</div>
+
+            <h1 class="text-4xl font-light text-white mb-2">
+                Studio Booking
+            </h1>
+            <p class="text-lg text-white text-opacity-80 font-light">
+                Verfügbare Termine für Künstler-Interviews
+            </p>
+        </div>
+
+        <!-- Available Slots Grid -->
+        <div class="grid-layout mb-16" id="slots-container">
+        </div>
+
+        <!-- Booking Form Modal -->
+        <div id="booking-modal" class="fixed inset-0 bg-black bg-opacity-20 modal-backdrop hidden items-center justify-center z-50 p-4">
+            <div class="bg-white rounded-2xl p-8 max-w-md w-full shadow-2xl">
+                <h3 class="text-2xl font-medium text-gray-900 mb-6 text-center">Termin buchen</h3>
+                <div id="selected-slot" class="bg-gray-50 rounded-xl p-4 mb-6 text-center">
+                    <p class="text-sm text-gray-600 mb-1">Ausgewählter Termin</p>
+                    <p id="slot-details" class="text-lg font-medium text-gray-900"></p>
+                </div>
+                
+                <form id="booking-form" class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Künstlername</label>
+                        <input type="text" id="artist-name" required 
+                               class="w-full px-4 py-3 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                               placeholder="Name des Künstlers">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Management/Label</label>
+                        <input type="text" id="management" required 
+                               class="w-full px-4 py-3 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                               placeholder="Name des Managements">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                        <input type="email" id="contact-email" required 
+                               class="w-full px-4 py-3 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                               placeholder="management@example.com">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Telefon</label>
+                        <input type="tel" id="phone" 
+                               class="w-full px-4 py-3 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                               placeholder="+49 123 456789">
+                    </div>
+                    
+                    <div class="flex gap-3 pt-4">
+                        <button type="button" onclick="closeModal()" 
+                                class="flex-1 py-3 px-6 rounded-xl bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors font-medium">
+                            Abbrechen
+                        </button>
+                        <button type="submit" 
+                                class="flex-1 py-3 px-6 rounded-xl bg-blue-500 text-white hover:bg-blue-600 transition-colors font-medium">
+                            Buchen
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Success Message -->
+        <div id="success-message" class="fixed inset-0 bg-black bg-opacity-20 modal-backdrop hidden items-center justify-center z-50 p-4">
+            <div class="bg-white rounded-2xl p-8 max-w-sm w-full text-center success-animation">
+                <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-medium text-gray-900 mb-2">Anfrage gesendet</h3>
+                <p class="text-gray-600 mb-6 text-sm">
+                    Wir melden uns innerhalb von 24 Stunden bei dir.
+                </p>
+                <button onclick="closeSuccessMessage()" 
+                        class="w-full py-3 px-6 bg-blue-500 text-white rounded-xl hover:bg-blue-600 transition-colors font-medium">
+                    Fertig
+                </button>
+            </div>
+        </div>
+
+
+    </div>
+
+    <script>
+        // Booking data storage
+        let bookedSlots = JSON.parse(localStorage.getItem('bookedSlots') || '[]');
+        let selectedSlot = null;
+
+        // Generate next 8 Sundays
+        function getNextSundays(count = 8) {
+            const sundays = [];
+            const today = new Date();
+            const currentDay = today.getDay();
+            const daysUntilSunday = currentDay === 0 ? 7 : 7 - currentDay;
+            
+            let nextSunday = new Date(today);
+            nextSunday.setDate(today.getDate() + daysUntilSunday);
+            
+            for (let i = 0; i < count; i++) {
+                sundays.push(new Date(nextSunday));
+                nextSunday.setDate(nextSunday.getDate() + 7);
+            }
+            
+            return sundays;
+        }
+
+        // Format date for display
+        function formatDate(date) {
+            return date.toLocaleDateString('de-DE', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        // Check if slot is booked
+        function isSlotBooked(date, time) {
+            const slotId = `${date.toDateString()}-${time}`;
+            return bookedSlots.includes(slotId);
+        }
+
+        // Generate slots grid
+        function generateSlotsGrid() {
+            const container = document.getElementById('slots-container');
+            const sundays = getNextSundays();
+            const timeSlots = ['14:00 - 16:00', '16:30 - 18:30'];
+            
+            container.innerHTML = '';
+            
+            // Create individual slot cards
+            sundays.forEach(sunday => {
+                timeSlots.forEach(time => {
+                    const isBooked = isSlotBooked(sunday, time);
+                    const slotCard = document.createElement('div');
+                    
+                    slotCard.className = `slot-card bg-white rounded-2xl p-6 border border-gray-100 ${
+                        isBooked ? 'slot-booked cursor-not-allowed' : 'slot-available cursor-pointer hover:shadow-lg'
+                    }`;
+                    
+                    if (!isBooked) {
+                        slotCard.onclick = () => openBookingModal(sunday.toDateString(), time);
+                    }
+                    
+                    slotCard.innerHTML = `
+                        <div class="text-center">
+                            <div class="text-sm font-medium text-gray-500 mb-1">
+                                ${sunday.toLocaleDateString('de-DE', { weekday: 'short' })}
+                            </div>
+                            <div class="text-lg font-semibold text-gray-900 mb-1">
+                                ${sunday.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}
+                            </div>
+                            <div class="text-base text-gray-700 mb-3">
+                                ${time}
+                            </div>
+                            <div class="text-xs font-medium ${isBooked ? 'text-gray-400' : 'text-blue-500'}">
+                                ${isBooked ? 'Belegt' : 'Verfügbar'}
+                            </div>
+                        </div>
+                    `;
+                    
+                    container.appendChild(slotCard);
+                });
+            });
+        }
+
+        // Open booking modal
+        function openBookingModal(dateString, time) {
+            selectedSlot = { date: dateString, time: time };
+            const date = new Date(dateString);
+            
+            document.getElementById('slot-details').textContent = 
+                `${formatDate(date)} um ${time}`;
+            document.getElementById('booking-modal').classList.remove('hidden');
+            document.getElementById('booking-modal').classList.add('flex');
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('booking-modal').classList.add('hidden');
+            document.getElementById('booking-modal').classList.remove('flex');
+            document.getElementById('booking-form').reset();
+        }
+
+        // Close success message
+        function closeSuccessMessage() {
+            document.getElementById('success-message').classList.add('hidden');
+            document.getElementById('success-message').classList.remove('flex');
+        }
+
+        // Handle form submission
+        document.getElementById('booking-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!selectedSlot) return;
+            
+            // Get form data
+            const formData = {
+                artist: document.getElementById('artist-name').value,
+                management: document.getElementById('management').value,
+                email: document.getElementById('contact-email').value,
+                phone: document.getElementById('phone').value,
+                additionalInfo: document.getElementById('additional-info').value,
+                date: selectedSlot.date,
+                time: selectedSlot.time,
+                timestamp: new Date().toISOString()
+            };
+            
+            // Mark slot as booked
+            const slotId = `${selectedSlot.date}-${selectedSlot.time}`;
+            bookedSlots.push(slotId);
+            localStorage.setItem('bookedSlots', JSON.stringify(bookedSlots));
+            
+            // Store booking data (in real app, this would be sent to server)
+            const bookings = JSON.parse(localStorage.getItem('bookings') || '[]');
+            bookings.push(formData);
+            localStorage.setItem('bookings', JSON.stringify(bookings));
+            
+            // Close modal and show success
+            closeModal();
+            document.getElementById('success-message').classList.remove('hidden');
+            document.getElementById('success-message').classList.add('flex');
+            
+            // Regenerate slots grid to show updated availability
+            generateSlotsGrid();
+            
+            // In a real application, you would send this data to your server
+            console.log('Booking submitted:', formData);
+        });
+
+        // Initialize slots grid on page load
+        generateSlotsGrid();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9721822443cbe7bd',t:'MTc1NTY4ODg5OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
